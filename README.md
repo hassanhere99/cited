@@ -28,4 +28,4 @@ make down
 - `hybrid`: dense and BM25 candidates fused with reciprocal rank fusion.
 - `hybrid_rerank`: the top 30 hybrid candidates re-scored by the `bge-reranker-base` cross-encoder.
 
-Latencies are from a shared 4-vCPU GitHub runner; the reranker dominates.
+Latencies are from a GitHub-hosted CPU runner; the reranker dominates.
