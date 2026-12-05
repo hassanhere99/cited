@@ -29,3 +29,5 @@ make down
 - `hybrid_rerank`: the top 30 hybrid candidates re-scored by the `bge-reranker-base` cross-encoder.
 
 Latencies are from a GitHub-hosted CPU runner; the reranker dominates.
+
+The two answerable questions that `hybrid_rerank` misses are both found by plain `hybrid`: the cross-encoder pushes the right document out of the top 6. `hybrid` hit@1 varied between 0.814 and 0.860 across two CI runs on identical code and index, so differences of one question are noise at this set size.
