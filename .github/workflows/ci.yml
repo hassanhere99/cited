@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t cited:ci .
       - run: docker compose up -d --build --wait
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
       - if: failure()
