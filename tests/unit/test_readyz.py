@@ -18,7 +18,7 @@ def test_readyz_is_503_when_collection_is_missing() -> None:
 
 def test_readyz_is_200_once_collection_exists() -> None:
     qdrant = QdrantClient(":memory:")
-    ChunkStore(qdrant, Settings().collection).ensure_collection()
+    ChunkStore(qdrant, Settings().collection).ensure_collection(384)
 
     assert client_for(qdrant).get("/readyz").status_code == 200
 

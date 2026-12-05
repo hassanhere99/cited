@@ -5,7 +5,7 @@ from qdrant_client import QdrantClient
 
 from cited.config import Settings
 from cited.ingest.pipeline import IngestReport, ingest
-from cited.retrieval.store import DENSE, ChunkStore, chunk_id
+from cited.retrieval.store import DENSE, ChunkStore, CollectionMismatchError, chunk_id
 from tests.fakes import FakeDenseEmbedder, FakeSparseEmbedder
 
 SETTINGS = Settings(
@@ -140,3 +140,47 @@ def test_url_base_setting_populates_urls(corpus: Path, store: ChunkStore) -> Non
 
     urls = {p["source_path"]: p["url"] for p in all_payloads(store)}
     assert urls["eng/a.md"] == "https://docs.test/hb/eng/a"
+
+
+def test_changing_chunk_settings_reingests_unchanged_files(corpus: Path, store: ChunkStore) -> None:
+    run(corpus, store)
+    settings = SETTINGS.model_copy(update={"chunk_max_words": 500})
+
+    report = ingest(corpus, store, FakeDenseEmbedder(), FakeSparseEmbedder(), False, settings)
+
+    assert (report.updated, report.skipped) == (2, 0)
+
+
+def test_changing_url_base_or_models_reingests(corpus: Path, store: ChunkStore) -> None:
+    run(corpus, store)
+
+    for change in ({"url_base": "https://x.test"}, {"dense_model": "other"}):
+        settings = SETTINGS.model_copy(update=change)
+        report = ingest(corpus, store, FakeDenseEmbedder(), FakeSparseEmbedder(), False, settings)
+        assert report.updated == 2
+
+
+def test_shrinking_document_leaves_exactly_the_new_chunks(
+    tmp_path: Path, store: ChunkStore
+) -> None:
+    doc = tmp_path / "long.md"
+    doc.write_text(
+        "# T\n\n" + "\n\n".join(" ".join(f"p{i}w{j}." for j in range(30)) for i in range(6))
+    )
+    first = run(tmp_path, store)
+    assert first.chunks > 2
+    doc.write_text("# T\n\n" + body("short"))
+
+    second = run(tmp_path, store)
+
+    assert second.chunks == 1
+    assert [p["chunk_index"] for p in all_payloads(store)] == [0]
+    assert all_payloads(store)[0]["text"] == body("short")
+
+
+def test_existing_collection_with_other_dense_size_is_rejected(corpus: Path) -> None:
+    store = ChunkStore(QdrantClient(":memory:"), "chunks")
+    store.ensure_collection(16)
+
+    with pytest.raises(CollectionMismatchError, match="dense size 16"):
+        run(corpus, store)

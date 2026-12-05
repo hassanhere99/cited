@@ -1,3 +1,4 @@
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,17 +32,19 @@ def ingest(
     prune: bool,
     settings: Settings,
 ) -> IngestReport:
-    store.ensure_collection()
+    store.ensure_collection(dense.dim)
     existing = store.existing_hashes()
     config = ChunkConfig(
         settings.chunk_max_words, settings.chunk_target_words, settings.chunk_min_words
     )
+    fingerprint = _fingerprint(settings)
     report = IngestReport()
     seen: set[str] = set()
     for path in discover(root):
         doc = load_document(path, root, settings.url_base)
+        content_hash = hashlib.sha256(f"{doc.content_hash}:{fingerprint}".encode()).hexdigest()
         seen.add(doc.doc_id)
-        if existing.get(doc.doc_id) == doc.content_hash:
+        if existing.get(doc.doc_id) == content_hash:
             report.skipped += 1
             continue
         chunks = chunk_pages(doc.pages, config)
@@ -53,13 +56,13 @@ def ingest(
             else:
                 report.skipped += 1
             continue
-        stored = _embed(doc, chunks, dense, sparse, settings.embed_batch_size)
+        stored = _embed(doc, content_hash, chunks, dense, sparse, settings.embed_batch_size)
+        store.upsert_chunks(stored)
         if doc.doc_id in existing:
-            store.delete_doc(doc.doc_id)
+            store.delete_stale_chunks(doc.doc_id, len(stored))
             report.updated += 1
         else:
             report.added += 1
-        store.upsert_chunks(stored)
         report.chunks += len(stored)
         log.info("ingested", source_path=doc.source_path, chunks=len(stored))
     if prune:
@@ -72,6 +75,7 @@ def ingest(
 
 def _embed(
     doc: Document,
+    content_hash: str,
     chunks: Sequence[Chunk],
     dense: DenseEmbedder,
     sparse: SparseEmbedder,
@@ -97,7 +101,7 @@ def _embed(
                 "chunk_index": index,
                 "text": chunk.text,
                 "page": chunk.page,
-                "content_hash": doc.content_hash,
+                "content_hash": content_hash,
                 "allowed_groups": doc.allowed_groups,
             },
             dense=dense_vectors[index],
@@ -109,3 +113,16 @@ def _embed(
 
 def _contextual_text(title: str, chunk: Chunk) -> str:
     return f"{title}\n{' > '.join(chunk.heading_path)}\n\n{chunk.text}"
+
+
+def _fingerprint(settings: Settings) -> str:
+    """Settings that change what is stored for an unchanged file."""
+    parts = (
+        settings.chunk_max_words,
+        settings.chunk_target_words,
+        settings.chunk_min_words,
+        settings.url_base,
+        settings.dense_model,
+        settings.sparse_model,
+    )
+    return hashlib.sha256(repr(parts).encode()).hexdigest()

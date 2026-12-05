@@ -5,6 +5,9 @@ from qdrant_client.models import SparseVector
 
 
 class DenseEmbedder(Protocol):
+    @property
+    def dim(self) -> int: ...
+
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]: ...
 
     def embed_query(self, text: str) -> list[float]: ...
@@ -21,6 +24,10 @@ class FastEmbedDense:
         from fastembed import TextEmbedding
 
         self._model = TextEmbedding(model_name, cache_dir=cache_dir)
+
+    @property
+    def dim(self) -> int:
+        return self._model.embedding_size
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         return [v.tolist() for v in self._model.embed(texts)]

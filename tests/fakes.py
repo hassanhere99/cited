@@ -4,8 +4,7 @@ from collections.abc import Sequence
 
 from qdrant_client.models import SparseVector
 
-from cited.retrieval.store import DENSE_SIZE
-
+DENSE_SIZE = 384
 TOKEN_RE = re.compile(r"\w+")
 
 
@@ -15,6 +14,8 @@ def _hash(token: str) -> int:
 
 class FakeDenseEmbedder:
     """Bag-of-words hashed into DENSE_SIZE buckets, L2-normalised."""
+
+    dim = DENSE_SIZE
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         return [self.embed_query(t) for t in texts]
