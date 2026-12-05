@@ -6,6 +6,8 @@ services:
         required: false
     environment:
       QDRANT_URL: http://qdrant:6333
+    volumes:
+      - ./corpus:/corpus:ro
     ports:
       - "8000:8000"
     depends_on:

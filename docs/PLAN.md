@@ -129,7 +129,8 @@ Auth (PR 6): `X-API-Key` header; `API_KEYS` env is JSON `{"key": ["group", ...]}
 drive the `allowed_groups` filter. `/healthz`, `/readyz`, `/` are public.
 
 Ingestion is a CLI, not an endpoint (no write surface on the API):
-`docker compose run --rm api cited ingest /corpus [--prune]`. Idempotent: unchanged
+`docker compose run --rm api cited ingest /corpus/posthog-handbook [--prune]` (the corpus root,
+so `source_path` is relative to the handbook and URLs derive from it). Idempotent: unchanged
 `content_hash` → skip; changed → delete by `doc_id` then upsert; `--prune` removes docs whose
 files are gone.
 
