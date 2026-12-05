@@ -53,6 +53,39 @@ jobs:
       - run: uv sync --frozen
       - run: uv run pytest -m integration
 
+  eval-retrieval:
+    runs-on: ubuntu-latest
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.16.3
+        ports:
+          - 6333:6333
+    env:
+      QDRANT_URL: http://localhost:6333
+      MODEL_CACHE_DIR: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: fastembed-${{ hashFiles('src/cited/config.py') }}
+      - run: uv sync --frozen
+      - run: uv run cited ingest corpus/posthog-handbook
+      - name: evaluate retrieval
+        shell: bash
+        run: |
+          mkdir -p eval/results
+          uv run cited eval retrieval | tee eval/results/table.md
+          { echo '### Retrieval eval'; cat eval/results/table.md; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results/
+
   docker:
     runs-on: ubuntu-latest
     steps:
