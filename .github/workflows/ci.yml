@@ -61,6 +61,12 @@ jobs:
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
       - run: docker compose run --rm api cited ingest /corpus/posthog-handbook
       - run: curl --fail http://localhost:8000/readyz
+      - name: search returns hits
+        run: |
+          curl --fail -sS -X POST http://localhost:8000/search \
+            -H 'Content-Type: application/json' \
+            -d '{"query": "how does the merch store work"}' \
+            | python3 -c 'import json, sys; hits = json.load(sys.stdin)["hits"]; assert hits, "no hits"; print(len(hits), hits[0]["source_path"])'
       - if: failure()
         run: docker compose logs
       - if: always()

@@ -8,11 +8,16 @@ from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    Fusion,
+    FusionQuery,
+    MatchAny,
     MatchValue,
     Modifier,
     PayloadSchemaType,
     PointStruct,
+    Prefetch,
     Range,
+    ScoredPoint,
     SparseVector,
     SparseVectorParams,
     VectorParams,
@@ -121,3 +126,49 @@ class ChunkStore:
                 for c in chunks
             ],
         )
+
+    def query_dense(
+        self, vector: list[float], groups: Sequence[str], limit: int
+    ) -> list[ScoredPoint]:
+        return self._query(query=vector, using=DENSE, groups=groups, limit=limit)
+
+    def query_sparse(
+        self, vector: SparseVector, groups: Sequence[str], limit: int
+    ) -> list[ScoredPoint]:
+        return self._query(query=vector, using=SPARSE, groups=groups, limit=limit)
+
+    def query_hybrid(
+        self,
+        dense: list[float],
+        sparse: SparseVector,
+        groups: Sequence[str],
+        prefetch_limit: int,
+        limit: int,
+    ) -> list[ScoredPoint]:
+        """Reciprocal rank fusion of the dense and sparse top `prefetch_limit` lists."""
+        group_filter = _group_filter(groups)
+        return self.client.query_points(
+            self.collection,
+            prefetch=[
+                Prefetch(query=dense, using=DENSE, filter=group_filter, limit=prefetch_limit),
+                Prefetch(query=sparse, using=SPARSE, filter=group_filter, limit=prefetch_limit),
+            ],
+            query=FusionQuery(fusion=Fusion.RRF),
+            query_filter=group_filter,
+            limit=limit,
+            with_payload=True,
+        ).points
+
+    def _query(self, query, using: str, groups: Sequence[str], limit: int) -> list[ScoredPoint]:
+        return self.client.query_points(
+            self.collection,
+            query=query,
+            using=using,
+            query_filter=_group_filter(groups),
+            limit=limit,
+            with_payload=True,
+        ).points
+
+
+def _group_filter(groups: Sequence[str]) -> Filter:
+    return Filter(must=[FieldCondition(key="allowed_groups", match=MatchAny(any=list(groups)))])

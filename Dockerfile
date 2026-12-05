@@ -15,9 +15,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ENV MODEL_CACHE_DIR=/models
 RUN /app/.venv/bin/python -c "from cited.config import Settings; \
 from cited.retrieval.embed import FastEmbedDense, FastEmbedSparse; \
+from cited.retrieval.rerank import FastEmbedReranker; \
 s = Settings(); \
 FastEmbedDense(s.dense_model, s.model_cache_dir); \
-FastEmbedSparse(s.sparse_model, s.model_cache_dir)"
+FastEmbedSparse(s.sparse_model, s.model_cache_dir); \
+FastEmbedReranker(s.reranker_model, s.model_cache_dir)"
 
 FROM python:3.12-slim
 RUN useradd --create-home --uid 1000 app
