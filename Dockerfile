@@ -12,10 +12,18 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable
 
+ENV MODEL_CACHE_DIR=/models
+RUN /app/.venv/bin/python -c "from cited.config import Settings; \
+from cited.retrieval.embed import FastEmbedDense, FastEmbedSparse; \
+s = Settings(); \
+FastEmbedDense(s.dense_model, s.model_cache_dir); \
+FastEmbedSparse(s.sparse_model, s.model_cache_dir)"
+
 FROM python:3.12-slim
 RUN useradd --create-home --uid 1000 app
 COPY --from=builder /app/.venv /app/.venv
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+COPY --from=builder /models /models
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 MODEL_CACHE_DIR=/models HF_HUB_OFFLINE=1
 USER app
 WORKDIR /home/app
 EXPOSE 8000

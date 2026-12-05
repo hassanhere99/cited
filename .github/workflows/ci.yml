@@ -31,12 +31,36 @@ jobs:
       - run: uv sync --frozen
       - run: uv run pytest -m "not integration"
 
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.16.3
+        ports:
+          - 6333:6333
+    env:
+      QDRANT_URL: http://localhost:6333
+      MODEL_CACHE_DIR: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: fastembed-${{ hashFiles('src/cited/config.py') }}
+      - run: uv sync --frozen
+      - run: uv run pytest -m integration
+
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
+      - run: docker compose run --rm api cited ingest /corpus/posthog-handbook
+      - run: curl --fail http://localhost:8000/readyz
       - if: failure()
         run: docker compose logs
       - if: always()

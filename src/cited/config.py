@@ -9,3 +9,13 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     qdrant_url: str = "http://qdrant:6333"
     collection: str = "chunks"
+
+    dense_model: str = "BAAI/bge-small-en-v1.5"
+    sparse_model: str = "Qdrant/bm25"
+    model_cache_dir: str | None = None
+    embed_batch_size: int = 64
+
+    url_base: str = ""
+    chunk_max_words: int = 350
+    chunk_target_words: int = 250
+    chunk_min_words: int = 20
