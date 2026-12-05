@@ -9,7 +9,7 @@ from qdrant_client.models import SparseVector
 from cited.config import Settings
 from cited.ingest.chunker import Chunk, ChunkConfig, chunk_pages
 from cited.ingest.loaders import Document, discover, load_document
-from cited.retrieval.embed import DenseEmbedder, SparseEmbedder
+from cited.retrieval.embed import DenseEmbedder, SparseEmbedder, contextual_text
 from cited.retrieval.store import ChunkStore, StoredChunk
 
 log = structlog.get_logger()
@@ -81,7 +81,7 @@ def _embed(
     sparse: SparseEmbedder,
     batch_size: int,
 ) -> list[StoredChunk]:
-    texts = [_contextual_text(doc.title, chunk) for chunk in chunks]
+    texts = [contextual_text(doc.title, chunk.heading_path, chunk.text) for chunk in chunks]
     dense_vectors: list[list[float]] = []
     sparse_vectors: list[SparseVector] = []
     for start in range(0, len(texts), batch_size):
@@ -109,10 +109,6 @@ def _embed(
         )
         for index, chunk in enumerate(chunks)
     ]
-
-
-def _contextual_text(title: str, chunk: Chunk) -> str:
-    return f"{title}\n{' > '.join(chunk.heading_path)}\n\n{chunk.text}"
 
 
 def _fingerprint(settings: Settings) -> str:

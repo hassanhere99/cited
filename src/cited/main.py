@@ -1,23 +1,48 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import structlog
 from fastapi import FastAPI, Response, status
 from qdrant_client import QdrantClient
 
+from cited.api.search import router as search_router
 from cited.config import Settings
 from cited.logging import configure_logging
+from cited.retrieval.embed import DenseEmbedder, FastEmbedDense, FastEmbedSparse, SparseEmbedder
+from cited.retrieval.rerank import FastEmbedReranker, Reranker
+from cited.retrieval.search import Searcher
 from cited.retrieval.store import ChunkStore
 
 log = structlog.get_logger()
 
 
-def create_app(settings: Settings | None = None, qdrant: QdrantClient | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    qdrant: QdrantClient | None = None,
+    dense: DenseEmbedder | None = None,
+    sparse: SparseEmbedder | None = None,
+    reranker: Reranker | None = None,
+) -> FastAPI:
+    """Models are loaded at startup unless injected (tests inject fakes)."""
     settings = settings or Settings()
     configure_logging(settings.log_level)
+    store = ChunkStore(qdrant or QdrantClient(url=settings.qdrant_url), settings.collection)
 
-    app = FastAPI(title="cited")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.searcher = Searcher(
+            store,
+            dense or FastEmbedDense(settings.dense_model, settings.model_cache_dir),
+            sparse or FastEmbedSparse(settings.sparse_model, settings.model_cache_dir),
+            reranker or FastEmbedReranker(settings.reranker_model, settings.model_cache_dir),
+            settings,
+        )
+        yield
+
+    app = FastAPI(title="cited", lifespan=lifespan)
     app.state.settings = settings
-    app.state.store = ChunkStore(
-        qdrant or QdrantClient(url=settings.qdrant_url), settings.collection
-    )
+    app.state.store = store
+    app.include_router(search_router)
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

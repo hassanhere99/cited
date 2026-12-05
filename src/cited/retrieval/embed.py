@@ -4,6 +4,11 @@ from typing import Protocol
 from qdrant_client.models import SparseVector
 
 
+def contextual_text(title: str, heading_path: Sequence[str], text: str) -> str:
+    """The text that is embedded at ingest and reranked at query time."""
+    return f"{title}\n{' > '.join(heading_path)}\n\n{text}"
+
+
 class DenseEmbedder(Protocol):
     @property
     def dim(self) -> int: ...

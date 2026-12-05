@@ -40,3 +40,11 @@ class FakeSparseEmbedder:
             index = _hash(token) % 2**31
             counts[index] = counts.get(index, 0.0) + 1.0
         return SparseVector(indices=list(counts), values=list(counts.values()))
+
+
+class FakeReranker:
+    """Fraction of distinct query tokens that appear in the text."""
+
+    def rerank(self, query: str, texts: Sequence[str]) -> list[float]:
+        wanted = set(TOKEN_RE.findall(query.lower()))
+        return [len(wanted & set(TOKEN_RE.findall(t.lower()))) / len(wanted) for t in texts]
