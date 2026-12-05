@@ -1,0 +1,68 @@
+name: rerank-experiment
+on:
+  push:
+    paths: [.github/workflows/rerank-experiment.yml]
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.16.3
+        ports:
+          - 6333:6333
+    env:
+      QDRANT_URL: http://localhost:6333
+      MODEL_CACHE_DIR: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: fastembed-${{ hashFiles('src/cited/config.py') }}
+      - run: uv sync --frozen
+      - run: uv run cited ingest corpus/posthog-handbook
+      - name: diagnose
+        run: |
+          nproc
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          uv run python - <<'PY'
+          import statistics, time
+          from qdrant_client import QdrantClient
+          from fastembed.rerank.cross_encoder import TextCrossEncoder
+          from cited.config import Settings
+          from cited.retrieval.embed import FastEmbedDense, FastEmbedSparse, contextual_text
+          from cited.retrieval.store import ChunkStore
+          s = Settings()
+          store = ChunkStore(QdrantClient(url=s.qdrant_url), s.collection)
+          d = FastEmbedDense(s.dense_model, s.model_cache_dir)
+          sp = FastEmbedSparse(s.sparse_model, s.model_cache_dir)
+          q = "How much advance warning do I have to give before leaving the company?"
+          pts = store.query_hybrid(d.embed_query(q), sp.embed_query(q), ["all"], prefetch_limit=30, limit=30)
+          texts = [contextual_text(p.payload["title"], p.payload["heading_path"], p.payload["text"]) for p in pts]
+          words = [len(t.split()) for t in texts]
+          print("pairs", len(texts), "words mean", statistics.mean(words), "max", max(words))
+          for name in ["BAAI/bge-reranker-base", "Xenova/ms-marco-MiniLM-L-6-v2"]:
+              for kwargs, bs in [({}, 64), ({}, 8), ({"threads": 4}, 64)]:
+                  m = TextCrossEncoder(name, cache_dir=s.model_cache_dir, **kwargs)
+                  list(m.rerank(q, texts[:2]))
+                  t = time.perf_counter()
+                  list(m.rerank(q, texts, batch_size=bs))
+                  print(name, kwargs, "batch", bs, round(time.perf_counter() - t, 2), "s")
+          PY
+      - name: configs
+        run: |
+          run() {
+            tag=$1; model=$2; k=$3; mode=$4
+            echo "== $tag model=$model candidate_k=$k"
+            RERANKER_MODEL=$model CANDIDATE_K=$k uv run cited eval retrieval --modes $mode --out eval/results/$tag.json
+          }
+          run hybrid BAAI/bge-reranker-base 30 hybrid
+          run minilm6-30 Xenova/ms-marco-MiniLM-L-6-v2 30 hybrid_rerank
+          run minilm6-20 Xenova/ms-marco-MiniLM-L-6-v2 20 hybrid_rerank
+          run minilm12-30 Xenova/ms-marco-MiniLM-L-12-v2 30 hybrid_rerank
+          run jinatiny-30 jinaai/jina-reranker-v1-tiny-en 30 hybrid_rerank
+          run jinatiny-20 jinaai/jina-reranker-v1-tiny-en 20 hybrid_rerank
+          for f in eval/results/*.json; do echo $f; jq -c '.modes | to_entries[] | {mode: .key, m: .value.metrics, misses: [.value.misses[].id]}' $f; done
