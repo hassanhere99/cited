@@ -48,3 +48,17 @@ class FakeReranker:
     def rerank(self, query: str, texts: Sequence[str]) -> list[float]:
         wanted = set(TOKEN_RE.findall(query.lower()))
         return [len(wanted & set(TOKEN_RE.findall(t.lower()))) / len(wanted) for t in texts]
+
+
+class FakeLLM:
+    """Returns a canned tool input (or raises it) and records every call."""
+
+    def __init__(self, response: dict | Exception) -> None:
+        self.response = response
+        self.calls: list[tuple[str, str, dict]] = []
+
+    def generate(self, system: str, user: str, tool: dict) -> dict:
+        self.calls.append((system, user, tool))
+        if isinstance(self.response, Exception):
+            raise self.response
+        return self.response

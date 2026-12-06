@@ -1,5 +1,6 @@
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,3 +24,10 @@ class Settings(BaseSettings):
 
     candidate_k: int = 20
     top_k: int = 6
+
+    anthropic_api_key: SecretStr | None = None
+    llm_model: str = "claude-sonnet-5-5"
+    llm_max_tokens: int = 2048
+    llm_timeout_s: float = 30.0
+    llm_max_retries: int = 2
+    min_rerank_score: float = 0.0
