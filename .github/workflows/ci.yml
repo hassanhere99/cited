@@ -99,10 +99,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
-      - name: ingest (logging container memory every minute)
-        run: |
-          (while sleep 60; do docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'; done) &
-          docker compose run --rm api cited ingest /corpus/posthog-handbook
+      - run: docker compose run --rm api cited ingest /corpus/posthog-handbook
       - run: curl --fail http://localhost:8000/readyz
       - name: search requires a key
         run: |
