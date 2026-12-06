@@ -22,7 +22,7 @@ If code disagrees with this file, one of them is wrong — fix it in the same PR
 | Dense embeddings | `fastembed`, `BAAI/bge-small-en-v1.5` (384d) | CPU, no API key |
 | Sparse / BM25 | `fastembed` `Qdrant/bm25` sparse vectors, collection uses `Modifier.IDF` | BM25 inside Qdrant, no second index |
 | Fusion | Qdrant Query API, `prefetch` dense + sparse → `Fusion.RRF` | |
-| Reranker | `fastembed` `TextCrossEncoder`, `BAAI/bge-reranker-base` | |
+| Reranker | `fastembed` `TextCrossEncoder`, `jinaai/jina-reranker-v1-tiny-en` | chosen by eval, see README |
 | LLM | Anthropic SDK, `claude-sonnet-5-5` (configurable) | structured output via tool use |
 | Fuzzy quote match | `rapidfuzz` | |
 | Parsing | `python-frontmatter`, `markdownify` (HTML), `pypdf` (PDF, page-level) | avoid AGPL PyMuPDF |
@@ -93,7 +93,7 @@ What gets embedded is `f"{title}\n{' > '.join(heading_path)}\n\n{text}"` (contex
 ## Retrieval
 
 `search(query, groups, mode, top_k)` where `mode ∈ {dense, bm25, hybrid, hybrid_rerank}` (default
-`hybrid_rerank`). Hybrid: prefetch 30 dense + 30 sparse, RRF, take `candidate_k=30`, rerank,
+`hybrid_rerank`). Hybrid: prefetch `candidate_k=20` dense + 20 sparse, RRF, take 20, rerank,
 return `top_k=6`. Filter `allowed_groups ∈ groups` is applied in every prefetch.
 
 ## Answering + citation verification

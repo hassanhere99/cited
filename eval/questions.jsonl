@@ -1,0 +1,51 @@
+{"id": "q01", "question": "By what date must a customer's invoice be paid for the deal to count toward quarterly commission?", "expected_sources": ["growth/revops/commissions.md", "growth/sales/new-business-how-we-work.md"], "answerable": true}
+{"id": "q02", "question": "My push was rejected because the commit wasn't verified. Are unsigned commits allowed in any repo?", "expected_sources": ["company/security.md", "engineering/security.md"], "answerable": true}
+{"id": "q03", "question": "What monthly growth rate keeps us on track to become profitable before the money runs out?", "expected_sources": ["finance.md"], "answerable": true}
+{"id": "q04", "question": "Do I need to buy Yubikeys for my accounts?", "expected_sources": ["company/security.md"], "answerable": true}
+{"id": "q05", "question": "How far before the end of a quarter do the leaders start drafting company-wide goals?", "expected_sources": ["company/goal-setting.md"], "answerable": true}
+{"id": "q06", "question": "What's the policy on reading work email on my personal phone?", "expected_sources": [], "answerable": false}
+{"id": "q07", "question": "Can I take a sabbatical after five years at the company?", "expected_sources": [], "answerable": false}
+{"id": "q08", "question": "How many stock options does a Senior engineer get at hire?", "expected_sources": [], "answerable": false}
+{"id": "q09", "question": "Can I use emojis in marketing copy?", "expected_sources": ["brand/tone.md"], "answerable": true}
+{"id": "q10", "question": "How many points do I earn per forum reply, and is there a daily limit?", "expected_sources": ["community/points.mdx"], "answerable": true}
+{"id": "q11", "question": "How much can I put toward books each month without asking anyone?", "expected_sources": ["people/training.md"], "answerable": true}
+{"id": "q12", "question": "How many people should a small team have, at most?", "expected_sources": ["company/small-teams.md"], "answerable": true}
+{"id": "q13", "question": "At what deal size do we extend a prospect's evaluation from two weeks to four?", "expected_sources": ["growth/sales/running-trials.md", "growth/sales/trials.md"], "answerable": true}
+{"id": "q14", "question": "I want to email customers about an API deprecation. Who should I go to?", "expected_sources": ["engineering/customer-comms.md"], "answerable": true}
+{"id": "q15", "question": "How is the advertising budget divided between awareness and conversion?", "expected_sources": ["marketing/paid.md", "marketing/index.md"], "answerable": true}
+{"id": "q16", "question": "If the company pays for my visa and I quit after eight months, what happens?", "expected_sources": ["people/hiring-process/index.mdx"], "answerable": true}
+{"id": "q17", "question": "What's the cap on my monthly Brex spend?", "expected_sources": ["people/spending-money.md"], "answerable": true}
+{"id": "q18", "question": "I've worked here for 18 months and my partner is having a baby. How many weeks of paid leave do I get as the father?", "expected_sources": ["people/time-off.md"], "answerable": true}
+{"id": "q19", "question": "How long after being billed can a customer still ask for their money back?", "expected_sources": ["growth/sales/refunds.md"], "answerable": true}
+{"id": "q20", "question": "Who is allowed to talk to journalists on behalf of the company?", "expected_sources": ["marketing/press.md"], "answerable": true}
+{"id": "q21", "question": "What should I do if my work laptop gets stolen?", "expected_sources": [], "answerable": false}
+{"id": "q22", "question": "Do engineers get extra pay for taking an out-of-hours page while on call?", "expected_sources": [], "answerable": false}
+{"id": "q23", "question": "Who is allowed to declare an incident, and when should I?", "expected_sources": ["engineering/operations/incidents.md", "support/support-incident-response.md"], "answerable": true}
+{"id": "q24", "question": "Can an AI bot's approval alone let me merge my PR, or does a person need to look at it?", "expected_sources": ["engineering/how-we-review.md"], "answerable": true}
+{"id": "q25", "question": "Who has to approve a new release of one of our client libraries?", "expected_sources": ["engineering/sdks/releases.mdx"], "answerable": true}
+{"id": "q26", "question": "I'm sending a big hoodie order to a customer abroad. What should I check first with Micromerch?", "expected_sources": ["company/merch-store.md"], "answerable": true}
+{"id": "q27", "question": "What's the minimum amount of vacation I'm supposed to take each year?", "expected_sources": ["people/time-off.md"], "answerable": true}
+{"id": "q28", "question": "Which law firm handles our contracts?", "expected_sources": [], "answerable": false}
+{"id": "q29", "question": "On which dates do US employees get their pay?", "expected_sources": ["people/payroll.md"], "answerable": true}
+{"id": "q30", "question": "Which team gets an unmanaged customer with a large annual spend who files a support ticket?", "expected_sources": ["growth/sales/lead-scoring.md"], "answerable": true}
+{"id": "q31", "question": "Which engineers are part of the global out-of-hours alert rotation in incident.io?", "expected_sources": ["engineering/operations/on-call-rotation.md"], "answerable": true}
+{"id": "q32", "question": "After buying something with the company card, how long do I have to submit the receipt?", "expected_sources": ["people/spending-money.md"], "answerable": true}
+{"id": "q33", "question": "What's the per-person budget for the yearly trip where the whole company meets up?", "expected_sources": ["company/offsites.md"], "answerable": true}
+{"id": "q34", "question": "What GitHub label should I put on a bug that crashes a page?", "expected_sources": ["engineering/bug-prioritization.md"], "answerable": true}
+{"id": "q35", "question": "When is it appropriate to sell through AWS Marketplace?", "expected_sources": ["growth/sales/selling-via-aws.md"], "answerable": true}
+{"id": "q36", "question": "Do customers who pay month by month get a discount?", "expected_sources": ["growth/sales/contract-rules.md"], "answerable": true}
+{"id": "q37", "question": "Does my manager need to sign off on my holiday?", "expected_sources": ["people/time-off.md", "company/management.md"], "answerable": true}
+{"id": "q38", "question": "Is it okay to run a paid consulting gig on weekends?", "expected_sources": ["people/side-gigs.md"], "answerable": true}
+{"id": "q39", "question": "How do I give a colleague a shout-out via /kudos?", "expected_sources": ["company/kudos.md"], "answerable": true}
+{"id": "q40", "question": "How early before credits run out should a CSM start the renewal conversation?", "expected_sources": ["customer-success/renewals.md"], "answerable": true}
+{"id": "q41", "question": "Which accounting firm audits our financial statements?", "expected_sources": [], "answerable": false}
+{"id": "q42", "question": "Time Off by Deel or deel.com: which one do I use to book leave?", "expected_sources": ["people/time-off.md"], "answerable": true}
+{"id": "q43", "question": "What percentage does the company match on 401k contributions?", "expected_sources": ["people/benefits.md"], "answerable": true}
+{"id": "q44", "question": "If I resign, how long do I have to buy my vested stock options?", "expected_sources": ["people/share-options.mdx", "people/offboarding.md"], "answerable": true}
+{"id": "q45", "question": "How long does a formal complaint against a colleague typically take to resolve?", "expected_sources": ["people/grievances.md"], "answerable": true}
+{"id": "q46", "question": "How many non-ticket weeks does each support engineer get per quarter?", "expected_sources": ["support/support-zero.md"], "answerable": true}
+{"id": "q47", "question": "I'm scheduled as support hero while I'll be on holiday. What do I do?", "expected_sources": ["engineering/operations/support-hero.md"], "answerable": true}
+{"id": "q48", "question": "Is there a dress code when visiting customers on site?", "expected_sources": [], "answerable": false}
+{"id": "q49", "question": "How much advance warning do I have to give before leaving the company?", "expected_sources": ["people/offboarding.md"], "answerable": true}
+{"id": "q50", "question": "When does the Monday all-hands get moved to a different day?", "expected_sources": ["getting-started/meetings.md"], "answerable": true}
+{"id": "q51", "question": "Do I have to answer messages in the evening or on weekends?", "expected_sources": ["company/communication.md"], "answerable": true}
