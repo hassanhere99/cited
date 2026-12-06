@@ -97,6 +97,17 @@ jobs:
       API_KEYS: '{"ci-test-key": ["all"]}'
     steps:
       - uses: actions/checkout@v4
+      - name: prod overlay publishes only Caddy
+        env:
+          DOMAIN: cited.example.com
+          ANTHROPIC_API_KEY: dummy
+        run: |
+          docker compose -f compose.yaml -f compose.prod.yaml config --format json > prod.json
+          test "$(jq -r '.services.api.ports // [] | length' prod.json)" = 0
+          test "$(jq -r '.services.qdrant.ports // [] | length' prod.json)" = 0
+          test "$(jq -r '.services.caddy.ports | length' prod.json)" = 3
+          test "$(jq -r '.services.api.environment.ALLOW_ANONYMOUS' prod.json)" = false
+          rm prod.json
       - run: docker compose up -d --build --wait
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
       - run: docker compose run --rm api cited ingest /corpus/posthog-handbook

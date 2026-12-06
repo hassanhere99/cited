@@ -45,11 +45,12 @@ src/cited/
   config.py            # pydantic-settings, single Settings object
   logging.py
   main.py              # FastAPI app factory: create_app(settings) -> FastAPI
-  api/                 # routers + request/response schemas
+  api/                 # routers + request/response schemas, auth, error mapping, middleware
+  static/              # demo page: index.html, app.js, app.css (no build step)
   ingest/              # loaders.py, chunker.py, pipeline.py
   retrieval/           # embed.py (protocols + fastembed impls), store.py (Qdrant), search.py, rerank.py
   generation/          # llm.py, prompt.py, citations.py (verifier), answer.py
-  eval/                # metrics.py, run.py
+  eval/                # questions.py, metrics.py, run.py (retrieval), answer.py
   cli.py               # `cited ingest`, `cited eval`
 tests/unit/  tests/integration/
 eval/questions.jsonl   # golden set
@@ -105,13 +106,15 @@ return `top_k=6`. Filter `allowed_groups ∈ groups` is applied in every prefetc
     "sentences": [{"text": "...", "citations": [{"source": "S2", "quote": "verbatim span"}]}]}
    ```
 3. Verify each citation: source id must exist in the provided set; normalized quote (casefold,
-   collapse whitespace, normalize quotes/dashes) must be a substring of normalized chunk text,
-   else `rapidfuzz.fuzz.partial_ratio >= 90`.
+   collapse whitespace, normalize quotes/dashes/markdown emphasis) must be a substring of the
+   normalized chunk text, else `rapidfuzz.fuzz.partial_ratio >= 90`. Quotes under three words are
+   rejected.
 4. A sentence with zero valid citations is dropped and reported in `dropped_sentences`.
    If nothing survives, or `insufficient_evidence` → abstain.
 5. Response: `answer` (sentences joined with `[n]` markers), `citations[]` (n, title, source_path,
-   url, heading_path, page, quote, chunk_id), `abstained`, `abstain_reason`, `dropped_sentences`,
-   `request_id`, `timings_ms`.
+   url, heading_path, page, quote, chunk_id), `abstained`, `abstain_reason`
+   (`low_retrieval_score`, `llm_insufficient_evidence`, `no_supported_sentences` or
+   `malformed_llm_output`), `dropped_sentences` (`{text, reasons}`), `request_id`, `timings_ms`.
 
 No streaming in v1 — verification needs the full answer. Deliberate.
 
@@ -121,12 +124,16 @@ No streaming in v1 — verification needs the full answer. Deliberate.
 |---|---|---|
 | GET | `/healthz` | liveness, no deps |
 | GET | `/readyz` | Qdrant reachable + collection exists |
-| POST | `/search` | `{query, top_k?, mode?}` → hits with scores (debug/eval) |
+| POST | `/search` | `{query, top_k?, mode?}` → `{hits, timings_ms}` (debug/eval) |
 | POST | `/ask` | `{question}` → answer contract above |
-| GET | `/` | static demo page (PR 7) |
+| GET | `/` | demo page; its assets are served from `/static`. Public, with a strict CSP |
 
-Auth (PR 6): `X-API-Key` header; `API_KEYS` env is JSON `{"key": ["group", ...]}`. Key's groups
-drive the `allowed_groups` filter. `/healthz`, `/readyz`, `/` are public.
+Auth: `X-API-Key` header; `API_KEYS` env is JSON `{"key": ["group", ...]}`. A key's groups drive
+the `allowed_groups` filter, and every key implicitly includes `all`, so `all` means any
+authenticated caller. `/healthz`, `/readyz`, `/` and `/static` are public. With `API_KEYS` unset the
+app refuses to start unless `ALLOW_ANONYMOUS=true` (dev only). Errors share one JSON shape,
+`{error, detail?, request_id}`; `/ask` returns 503 `llm_unavailable` until `ANTHROPIC_API_KEY` is set.
+`/docs` is off unless `EXPOSE_DOCS=true`. README's Security section documents the rest.
 
 Ingestion is a CLI, not an endpoint (no write surface on the API):
 `docker compose run --rm api cited ingest /corpus/posthog-handbook [--prune]` (the corpus root,
@@ -158,8 +165,8 @@ Each PR branches from the previous one. Each must pass CI and leave `main`-able 
 5. `pr/05-answer` — LLM client, prompt, tool schema, verifier, abstention, `/ask`, `cited eval answer`.
 6. `pr/06-hardening` — API-key auth + group filtering, LLM timeout/retry, request-id middleware,
    error handling, container healthchecks, resource limits.
-7. `pr/07-ship` — static demo page, `compose.prod.yaml` + Caddy, README (architecture, eval
-   table, run/deploy instructions).
+7. `pr/07-ship` — static demo page, `compose.prod.yaml` + Caddy, `docs/DEPLOY.md`, README
+   (architecture, eval table, run/deploy instructions).
 
 ## Explicitly out of scope (v1)
 

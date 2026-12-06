@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cited</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>cited</h1>
+      <p class="lede">Ask the PostHog handbook. Every sentence in an answer carries a quote that was checked against the source text; sentences that could not be checked are removed.</p>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <label for="api-key">API key</label>
+      <input id="api-key" type="password" spellcheck="false" autocomplete="off">
+
+      <label for="question">Question</label>
+      <textarea id="question" rows="3" maxlength="1000" required></textarea>
+
+      <div class="chips" id="examples" aria-label="Example questions">
+        <button type="button" class="chip">What's the cap on my monthly Brex spend?</button>
+        <button type="button" class="chip">What's the minimum amount of vacation I'm supposed to take each year?</button>
+        <button type="button" class="chip">What percentage does the company match on 401k contributions?</button>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="ask" class="primary">Ask</button>
+        <label class="toggle"><input type="checkbox" id="search-only"> Search only</label>
+      </div>
+    </form>
+
+    <section id="result" aria-live="polite"></section>
+  </main>
+</body>
+</html>

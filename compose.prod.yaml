@@ -1,0 +1,34 @@
+# Production overlay: docker compose -f compose.yaml -f compose.prod.yaml up -d
+services:
+  api:
+    # !reset empties the list; plain `ports: []` would merge with the base file and keep 8000.
+    ports: !reset []
+    environment:
+      ALLOW_ANONYMOUS: "false"
+      API_KEYS: ${API_KEYS:?set API_KEYS in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in .env}
+
+  qdrant:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
