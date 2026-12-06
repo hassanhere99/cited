@@ -23,6 +23,8 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from cited.config import Settings
+
 DENSE = "dense"
 SPARSE = "bm25"
 CHUNK_NAMESPACE = uuid.UUID("6f1c2a57-3d0e-4b0a-9a53-6c1d5b7e2f84")
@@ -40,6 +42,11 @@ class StoredChunk:
 
 def chunk_id(doc_id: str, chunk_index: int) -> str:
     return str(uuid.uuid5(CHUNK_NAMESPACE, f"{doc_id}:{chunk_index}"))
+
+
+def connect(settings: Settings) -> QdrantClient:
+    api_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
+    return QdrantClient(url=settings.qdrant_url, api_key=api_key or None)
 
 
 class CollectionMismatchError(RuntimeError):

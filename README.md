@@ -12,6 +12,8 @@ curl localhost:8000/healthz
 make down
 ```
 
+Compose requires `QDRANT_API_KEY` (set in `.env`) and runs the api with `ALLOW_ANONYMOUS=true`, so a local stack needs no API key.
+
 ## Retrieval eval
 
 `cited eval retrieval` scores each search mode on a golden set of 51 questions (43 answerable, 8 that the corpus does not answer) written against the 400-odd documents of the vendored PostHog handbook. Answerable questions are paraphrased rather than quoted, and each lists every file that answers it. Metrics are computed over the answerable questions, counting distinct source files rather than chunks. CI runs it against real models and fails if `hybrid_rerank` hit@6 or MRR drops more than 0.03 below `eval/baseline.json`.
@@ -64,3 +66,17 @@ docker compose run --rm -e ANTHROPIC_API_KEY api cited eval answer
 ```
 
 It answers every golden question with the real LLM and writes `eval/results/answer.json`: answered rate on answerable questions, correct-abstention rate on unanswerable ones, citation validity (valid citations over all the LLM produced, before dropping), share of answers with a dropped sentence, source hit (a cited chunk comes from an expected file, over answered answerable questions) and p50/p95 latency.
+
+## Security
+
+`/search` and `/ask` require an `X-API-Key` header. `API_KEYS` is a JSON object mapping each key to the groups it may read, for example `{"k1": ["all"], "k2": ["finance"]}`. A chunk is returned only if one of the key's groups is in its `allowed_groups`, and the filter is applied inside every Qdrant query, so unreadable text never reaches the reranker or the LLM. Documents default to `["all"]`, and every authenticated key implicitly includes `all`, so `all` means any authenticated caller and restricted documents need their own group. A missing or unknown key gets 401. `/healthz`, `/readyz` and the static page are public.
+
+Keys are held as SHA-256 digests and compared to every configured digest with `hmac.compare_digest`, so timing does not depend on which key matched. Keys are never logged; the access log carries the first 8 hex characters of the key's SHA-256 instead. Invalid `API_KEYS` JSON, or groups that are not non-empty lists of strings, stop the app at startup. With `API_KEYS` unset the app also refuses to start unless `ALLOW_ANONYMOUS=true`, which is for local development only (the caller reads group `all`); the dev compose file sets it and the production one must not.
+
+Errors share one JSON shape, `{"error": ..., "detail": ..., "request_id": ...}`: 401 `unauthorized`, 422 `validation_error` (pydantic's detail list), 503 `index_unavailable` (Qdrant unreachable or collection missing), 503 `llm_unavailable` (Anthropic timeout, connection error, rate limit or 5xx after the SDK's retries; `Retry-After` is set on rate limits), 503 `busy`, and 500 `internal`. Tracebacks are logged, never returned. Every response carries `X-Request-ID`: a client-supplied value of up to 64 characters from `[A-Za-z0-9-]` is kept, anything else is replaced by a UUID. Each request writes one JSON access log line.
+
+Inference is CPU-bound, so at most `MAX_CONCURRENT_REQUESTS` (default 4) searches run at once; a request that cannot get a slot within `QUEUE_TIMEOUT_S` (default 10) gets 503 `busy`. The LLM call is outside that limit. `ONNX_THREADS` caps the threads each model uses. Request bodies are bounded by validation (queries and questions are at most 1000 characters), but the server reads a body before validating it, so put a body size limit on the reverse proxy. `/docs`, `/redoc` and `/openapi.json` are off unless `EXPOSE_DOCS=true`.
+
+The api runs one uvicorn worker because each worker process loads its own copy of every model; to scale, run more containers behind the proxy. In compose the api has a read-only root filesystem with a tmpfs `/tmp`, and api and qdrant have memory and CPU limits (2 GB / 2 CPUs and 512 MB / 1 CPU) that fit a 4 GB VM. Qdrant requires its own API key (`QDRANT_API_KEY`) and its port is published on localhost only.
+
+Deliberately not included: per-key rate limiting (the concurrency cap protects the CPU, and abuse control belongs at the proxy), OAuth or JWT (static keys are enough for service-to-service use and keep the surface small), metrics and tracing (structured logs with request ids cover v1), and a database (keys come from the environment, so rotating one is a redeploy).

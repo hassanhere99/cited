@@ -7,7 +7,7 @@ from cited.retrieval.store import ChunkStore
 
 
 def client_for(qdrant: QdrantClient) -> TestClient:
-    return TestClient(create_app(Settings(), qdrant))
+    return TestClient(create_app(Settings(allow_anonymous=True), qdrant))
 
 
 def test_readyz_is_503_when_collection_is_missing() -> None:

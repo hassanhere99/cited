@@ -6,6 +6,7 @@ from qdrant_client.models import ScoredPoint
 
 from cited.config import Settings
 from cited.retrieval.embed import DenseEmbedder, SparseEmbedder, contextual_text
+from cited.retrieval.limiter import ConcurrencyLimiter
 from cited.retrieval.rerank import Reranker
 from cited.retrieval.store import ChunkStore
 
@@ -45,6 +46,9 @@ class Searcher:
         self._reranker = reranker
         self._candidate_k = settings.candidate_k
         self._top_k = settings.top_k
+        self._limiter = ConcurrencyLimiter(
+            settings.max_concurrent_requests, settings.queue_timeout_s
+        )
 
     def search(
         self,
@@ -52,6 +56,13 @@ class Searcher:
         groups: Sequence[str],
         mode: SearchMode = SearchMode.HYBRID_RERANK,
         top_k: int | None = None,
+    ) -> list[Hit]:
+        """Embedding and reranking are CPU-bound, so concurrent searches are capped."""
+        with self._limiter.slot():
+            return self._search(query, groups, mode, top_k)
+
+    def _search(
+        self, query: str, groups: Sequence[str], mode: SearchMode, top_k: int | None
     ) -> list[Hit]:
         top_k = top_k or self._top_k
         match mode:

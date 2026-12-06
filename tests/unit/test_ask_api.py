@@ -14,7 +14,7 @@ def build_client(llm: FakeLLM | None, min_score: float = 0.5) -> TestClient:
     store = ChunkStore(qdrant, "chunks")
     store.ensure_collection(FakeDenseEmbedder.dim)
     store.upsert_chunks([chunk("d1", "finance/expenses.md", "Expenses", EXPENSES, ["all"])])
-    settings = Settings(min_rerank_score=min_score, anthropic_api_key=None)
+    settings = Settings(min_rerank_score=min_score, anthropic_api_key=None, allow_anonymous=True)
     app = create_app(
         settings, qdrant, FakeDenseEmbedder(), FakeSparseEmbedder(), FakeReranker(), llm
     )
@@ -70,6 +70,7 @@ def test_ask_without_api_key_is_503_and_search_still_works() -> None:
         search = client.post("/search", json={"query": QUESTION})
 
     assert ask.status_code == 503
+    assert ask.json()["error"] == "llm_unavailable"
     assert "ANTHROPIC_API_KEY" in ask.json()["detail"]
     assert search.status_code == 200
     assert search.json()["hits"]
