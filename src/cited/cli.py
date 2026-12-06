@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from qdrant_client import QdrantClient
 
 from cited.config import Settings
 from cited.eval import answer as answer_eval
@@ -24,7 +23,7 @@ from cited.logging import configure_logging
 from cited.retrieval.embed import FastEmbedDense, FastEmbedSparse
 from cited.retrieval.rerank import FastEmbedReranker
 from cited.retrieval.search import Searcher, SearchMode
-from cited.retrieval.store import ChunkStore
+from cited.retrieval.store import ChunkStore, connect
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 eval_app = typer.Typer(no_args_is_help=True, help="Run evaluations.")
@@ -45,9 +44,9 @@ def ingest_command(
     """Load, chunk, embed and index every document under PATH."""
     settings = Settings()
     configure_logging(settings.log_level)
-    store = ChunkStore(QdrantClient(url=settings.qdrant_url), settings.collection)
-    dense = FastEmbedDense(settings.dense_model, settings.model_cache_dir)
-    sparse = FastEmbedSparse(settings.sparse_model, settings.model_cache_dir)
+    store = ChunkStore(connect(settings), settings.collection)
+    dense = FastEmbedDense(settings.dense_model, settings.model_cache_dir, settings.onnx_threads)
+    sparse = FastEmbedSparse(settings.sparse_model, settings.model_cache_dir, settings.onnx_threads)
     report = ingest(path, store, dense, sparse, prune, settings)
     typer.echo(
         f"added={report.added} updated={report.updated} skipped={report.skipped} "
@@ -57,10 +56,10 @@ def ingest_command(
 
 def _searcher(settings: Settings) -> Searcher:
     return Searcher(
-        ChunkStore(QdrantClient(url=settings.qdrant_url), settings.collection),
-        FastEmbedDense(settings.dense_model, settings.model_cache_dir),
-        FastEmbedSparse(settings.sparse_model, settings.model_cache_dir),
-        FastEmbedReranker(settings.reranker_model, settings.model_cache_dir),
+        ChunkStore(connect(settings), settings.collection),
+        FastEmbedDense(settings.dense_model, settings.model_cache_dir, settings.onnx_threads),
+        FastEmbedSparse(settings.sparse_model, settings.model_cache_dir, settings.onnx_threads),
+        FastEmbedReranker(settings.reranker_model, settings.model_cache_dir, settings.onnx_threads),
         settings,
     )
 

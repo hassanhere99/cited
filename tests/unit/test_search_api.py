@@ -36,7 +36,13 @@ def client():
             )
         ]
     )
-    app = create_app(Settings(), qdrant, FakeDenseEmbedder(), FakeSparseEmbedder(), FakeReranker())
+    app = create_app(
+        Settings(allow_anonymous=True),
+        qdrant,
+        FakeDenseEmbedder(),
+        FakeSparseEmbedder(),
+        FakeReranker(),
+    )
     with TestClient(app) as client:
         yield client
 

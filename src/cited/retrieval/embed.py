@@ -25,10 +25,12 @@ class SparseEmbedder(Protocol):
 
 
 class FastEmbedDense:
-    def __init__(self, model_name: str, cache_dir: str | None = None) -> None:
+    def __init__(
+        self, model_name: str, cache_dir: str | None = None, threads: int | None = None
+    ) -> None:
         from fastembed import TextEmbedding
 
-        self._model = TextEmbedding(model_name, cache_dir=cache_dir)
+        self._model = TextEmbedding(model_name, cache_dir=cache_dir, threads=threads)
 
     @property
     def dim(self) -> int:
@@ -42,10 +44,12 @@ class FastEmbedDense:
 
 
 class FastEmbedSparse:
-    def __init__(self, model_name: str, cache_dir: str | None = None) -> None:
+    def __init__(
+        self, model_name: str, cache_dir: str | None = None, threads: int | None = None
+    ) -> None:
         from fastembed import SparseTextEmbedding
 
-        self._model = SparseTextEmbedding(model_name, cache_dir=cache_dir)
+        self._model = SparseTextEmbedding(model_name, cache_dir=cache_dir, threads=threads)
 
     def embed_documents(self, texts: Sequence[str]) -> list[SparseVector]:
         return [_to_vector(e) for e in self._model.embed(texts)]

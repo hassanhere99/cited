@@ -6,6 +6,9 @@ from fastapi import FastAPI, Response, status
 from qdrant_client import QdrantClient
 
 from cited.api.ask import router as ask_router
+from cited.api.auth import build_keyring
+from cited.api.errors import register_exception_handlers
+from cited.api.middleware import RequestContextMiddleware
 from cited.api.search import router as search_router
 from cited.config import Settings
 from cited.generation.answer import Answerer
@@ -14,7 +17,7 @@ from cited.logging import configure_logging
 from cited.retrieval.embed import DenseEmbedder, FastEmbedDense, FastEmbedSparse, SparseEmbedder
 from cited.retrieval.rerank import FastEmbedReranker, Reranker
 from cited.retrieval.search import Searcher
-from cited.retrieval.store import ChunkStore
+from cited.retrieval.store import ChunkStore, connect
 
 log = structlog.get_logger()
 
@@ -30,15 +33,25 @@ def create_app(
     """Models are loaded at startup unless injected (tests inject fakes)."""
     settings = settings or Settings()
     configure_logging(settings.log_level)
-    store = ChunkStore(qdrant or QdrantClient(url=settings.qdrant_url), settings.collection)
+    keyring = build_keyring(settings)
+    store = ChunkStore(qdrant or connect(settings), settings.collection)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         searcher = Searcher(
             store,
-            dense or FastEmbedDense(settings.dense_model, settings.model_cache_dir),
-            sparse or FastEmbedSparse(settings.sparse_model, settings.model_cache_dir),
-            reranker or FastEmbedReranker(settings.reranker_model, settings.model_cache_dir),
+            dense
+            or FastEmbedDense(
+                settings.dense_model, settings.model_cache_dir, settings.onnx_threads
+            ),
+            sparse
+            or FastEmbedSparse(
+                settings.sparse_model, settings.model_cache_dir, settings.onnx_threads
+            ),
+            reranker
+            or FastEmbedReranker(
+                settings.reranker_model, settings.model_cache_dir, settings.onnx_threads
+            ),
             settings,
         )
         answer_llm = llm or (AnthropicLLM(settings) if settings.anthropic_api_key else None)
@@ -49,8 +62,14 @@ def create_app(
         app.state.searcher = searcher
         yield
 
-    app = FastAPI(title="cited", lifespan=lifespan)
+    docs = (
+        {} if settings.expose_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    )
+    app = FastAPI(title="cited", lifespan=lifespan, **docs)
+    app.add_middleware(RequestContextMiddleware)
+    register_exception_handlers(app)
     app.state.settings = settings
+    app.state.keyring = keyring
     app.state.store = store
     app.state.answerer = None
     app.include_router(search_router)

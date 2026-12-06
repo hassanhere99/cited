@@ -7,7 +7,9 @@ from cited.main import create_app
 
 
 def test_healthz_returns_ok() -> None:
-    client = TestClient(create_app(Settings(qdrant_url="http://localhost:6333")))
+    client = TestClient(
+        create_app(Settings(qdrant_url="http://localhost:6333", allow_anonymous=True))
+    )
 
     response = client.get("/healthz")
 
