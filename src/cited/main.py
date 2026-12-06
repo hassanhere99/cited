@@ -7,6 +7,8 @@ from qdrant_client import QdrantClient
 
 from cited.api.ask import router as ask_router
 from cited.api.auth import build_keyring
+from cited.api.demo import router as demo_router
+from cited.api.demo import static_files
 from cited.api.errors import register_exception_handlers
 from cited.api.middleware import RequestContextMiddleware
 from cited.api.search import router as search_router
@@ -74,6 +76,8 @@ def create_app(
     app.state.answerer = None
     app.include_router(search_router)
     app.include_router(ask_router)
+    app.include_router(demo_router)
+    app.mount("/static", static_files, name="static")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
