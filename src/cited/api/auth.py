@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from cited.config import Settings
 
 ANONYMOUS_FINGERPRINT = "anonymous"
+OPEN_GROUP = "all"
 
 
 class AuthConfigError(RuntimeError):
@@ -23,13 +24,18 @@ def fingerprint(key: str) -> str:
 
 
 class KeyRing:
-    """Keys are held as sha256 digests and compared against every entry with
+    """Every key implicitly includes the open group, so `all` means any authenticated caller.
+
+    Keys are held as sha256 digests and compared against every entry with
     `hmac.compare_digest`, so lookup time does not depend on which key matched or
     how many leading characters agree, and plaintext keys are not kept in memory."""
 
     def __init__(self, keys: dict[str, list[str]]) -> None:
         self._entries = [
-            (hashlib.sha256(key.encode()).digest(), Principal(fingerprint(key), groups))
+            (
+                hashlib.sha256(key.encode()).digest(),
+                Principal(fingerprint(key), list(dict.fromkeys([*groups, OPEN_GROUP]))),
+            )
             for key, groups in keys.items()
         ]
 

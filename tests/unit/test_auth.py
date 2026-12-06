@@ -24,6 +24,14 @@ def test_keyring_maps_keys_to_groups() -> None:
     assert keyring.lookup("") is None
 
 
+def test_every_key_implicitly_includes_all_without_duplicates() -> None:
+    keyring = build_keyring(settings('{"a": ["finance"], "b": ["all", "finance"], "c": ["all"]}'))
+
+    assert keyring.lookup("a").groups == ["finance", "all"]
+    assert keyring.lookup("b").groups == ["all", "finance"]
+    assert keyring.lookup("c").groups == ["all"]
+
+
 def test_unset_keys_refuse_to_start_unless_anonymous_is_allowed() -> None:
     with pytest.raises(AuthConfigError, match="ALLOW_ANONYMOUS"):
         build_keyring(settings(None))

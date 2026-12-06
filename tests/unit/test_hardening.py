@@ -21,7 +21,7 @@ from tests.fakes import FakeDenseEmbedder, FakeLLM, FakeReranker, FakeSparseEmbe
 from tests.unit.test_answer import sentence, tool_output
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "handbook"
-KEYS = '{"key-staff": ["all"], "key-finance": ["all", "finance"]}'
+KEYS = '{"key-staff": ["all"], "key-finance": ["finance"]}'
 STAFF = {"X-API-Key": "key-staff"}
 FINANCE = {"X-API-Key": "key-finance"}
 BONUS = "when are bonuses processed"
@@ -103,7 +103,9 @@ def test_key_without_finance_never_sees_finance_documents(client: TestClient) ->
 
 
 def test_key_with_finance_sees_finance_documents(client: TestClient) -> None:
-    assert PAYROLL_SOURCE in search_sources(client, FINANCE)
+    assert {PAYROLL_SOURCE, "general/onboarding.md"} <= search_sources(
+        client, FINANCE, "payroll onboarding laptop salaries"
+    )
 
 
 def test_ask_never_shows_the_llm_documents_the_key_may_not_read() -> None:
