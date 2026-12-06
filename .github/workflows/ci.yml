@@ -92,16 +92,24 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    env:
+      QDRANT_API_KEY: ci-qdrant-key
+      API_KEYS: '{"ci-test-key": ["all"]}'
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
       - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/healthz
       - run: docker compose run --rm api cited ingest /corpus/posthog-handbook
       - run: curl --fail http://localhost:8000/readyz
+      - name: search requires a key
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/search \
+            -H 'Content-Type: application/json' -d '{"query": "merch store"}')" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/docs)" = 404
       - name: search returns hits
         run: |
           curl --fail -sS -X POST http://localhost:8000/search \
-            -H 'Content-Type: application/json' \
+            -H 'Content-Type: application/json' -H 'X-API-Key: ci-test-key' \
             -d '{"query": "how does the merch store work"}' \
             | python3 -c 'import json, sys; hits = json.load(sys.stdin)["hits"]; assert hits, "no hits"; print(len(hits), hits[0]["source_path"])'
       - if: failure()
