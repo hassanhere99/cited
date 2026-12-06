@@ -22,7 +22,7 @@ def build_client(llm: FakeLLM | None, min_score: float = 0.5) -> TestClient:
 
 
 def test_ask_returns_the_answer_contract() -> None:
-    llm = FakeLLM(tool_output(sentence("Day five.", DUE), sentence("Bogus.", ("S1", "nope nope"))))
+    llm = FakeLLM(tool_output(sentence("Day five.", DUE), sentence("Bogus.", ("S1", "this text is invented"))))
 
     with build_client(llm) as client:
         response = client.post("/ask", json={"question": QUESTION})

@@ -104,15 +104,12 @@ def test_quote_from_s2_attributed_to_s1_is_rejected() -> None:
 
 @pytest.mark.parametrize("quote", ["", "   ", "\n", "**", "``"])
 def test_empty_quote_is_rejected(quote: str) -> None:
-    assert check("S1", quote) is Reason.QUOTE_NOT_FOUND
+    assert check("S1", quote) is Reason.QUOTE_TOO_SHORT
 
 
-def test_short_quote_must_match_exactly() -> None:
-    quote = "reprts are"
-
-    assert fuzz.partial_ratio(normalize(quote), normalize(S1)) >= 90
-    assert check("S1", quote) is Reason.QUOTE_NOT_FOUND
-    assert check("S1", "reports are") is Reason.OK_EXACT
+@pytest.mark.parametrize("quote", ["reports are", "reprts are", "month"])
+def test_quotes_under_three_words_are_rejected_even_if_present(quote: str) -> None:
+    assert check("S1", quote) is Reason.QUOTE_TOO_SHORT
 
 
 def test_three_word_quote_may_match_fuzzily() -> None:
