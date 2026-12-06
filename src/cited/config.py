@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     dense_model: str = "BAAI/bge-small-en-v1.5"
     sparse_model: str = "Qdrant/bm25"
-    reranker_model: str = "BAAI/bge-reranker-base"
+    reranker_model: str = "jinaai/jina-reranker-v1-tiny-en"
     model_cache_dir: str | None = None
     embed_batch_size: int = 64
 
@@ -21,5 +21,5 @@ class Settings(BaseSettings):
     chunk_target_words: int = 250
     chunk_min_words: int = 20
 
-    candidate_k: int = 30
+    candidate_k: int = 20
     top_k: int = 6

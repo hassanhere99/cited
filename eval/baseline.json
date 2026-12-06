@@ -24,20 +24,20 @@
     },
     "hybrid": {
       "metrics": {
-        "hit@1": 0.86,
+        "hit@1": 0.814,
         "hit@3": 0.953,
         "hit@6": 1.0,
-        "mrr": 0.914,
-        "p50_latency_ms": 15
+        "mrr": 0.89,
+        "p50_latency_ms": 9
       }
     },
     "hybrid_rerank": {
       "metrics": {
-        "hit@1": 0.86,
-        "hit@3": 0.953,
-        "hit@6": 0.953,
-        "mrr": 0.907,
-        "p50_latency_ms": 18618
+        "hit@1": 0.837,
+        "hit@3": 0.93,
+        "hit@6": 0.977,
+        "mrr": 0.89,
+        "p50_latency_ms": 798
       }
     }
   }

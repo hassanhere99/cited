@@ -20,14 +20,27 @@ make down
 |---|---|---|---|---|---|
 | dense | 0.791 | 0.907 | 0.953 | 0.857 | 15 |
 | bm25 | 0.698 | 0.884 | 0.907 | 0.795 | 3 |
-| hybrid | 0.860 | 0.953 | 1.000 | 0.914 | 15 |
-| hybrid_rerank | 0.860 | 0.953 | 0.953 | 0.907 | 18618 |
+| hybrid | 0.814 | 0.953 | 1.000 | 0.890 | 9 |
+| hybrid_rerank | 0.837 | 0.930 | 0.977 | 0.890 | 798 |
 
 - `dense`: cosine similarity on `bge-small-en-v1.5` embeddings.
 - `bm25`: sparse BM25 scoring inside Qdrant.
 - `hybrid`: dense and BM25 candidates fused with reciprocal rank fusion.
-- `hybrid_rerank`: the top 30 hybrid candidates re-scored by the `bge-reranker-base` cross-encoder.
+- `hybrid_rerank`: the top 20 hybrid candidates re-scored by the `jina-reranker-v1-tiny-en` cross-encoder.
 
-Latencies are from a GitHub-hosted CPU runner; the reranker dominates.
+`hybrid` reaches 1.0 at hit@6 on this set, so it is near ceiling and cannot show improvement there; hit@1 and MRR are the metrics that discriminate. With 43 answerable questions one question moves hit@k by 0.023, and `hybrid` hit@1 varied between 0.814 and 0.860 across CI runs on identical code, so treat differences of a question or two as noise. Latencies are from a 4-vCPU GitHub-hosted runner.
 
-The two answerable questions that `hybrid_rerank` misses are both found by plain `hybrid`: the cross-encoder pushes the right document out of the top 6. `hybrid` hit@1 varied between 0.814 and 0.860 across two CI runs on identical code and index, so differences of one question are noise at this set size.
+### Reranker choice
+
+The first default, `bge-reranker-base` with 30 candidates, took 17 to 19 s per query on the runner. Time goes into the model itself: scoring 30 chunks (about 200 words each, up to 330) took 6 to 9 s with it regardless of batch size or thread count, against 1 to 1.5 s for MiniLM-L6. Each config below was run in one CI job against the same index; `hybrid` in that run scored MRR 0.890.
+
+| reranker | candidate_k | hit@1 | hit@6 | MRR | p50 (ms) |
+|---|---|---|---|---|---|
+| bge-reranker-base | 30 | 0.860 | 0.953 | 0.907 | 18618 |
+| ms-marco-MiniLM-L-12-v2 | 30 | 0.814 | 0.930 | 0.859 | 2788 |
+| ms-marco-MiniLM-L-6-v2 | 30 | 0.837 | 0.977 | 0.886 | 1430 |
+| ms-marco-MiniLM-L-6-v2 | 20 | 0.837 | 0.977 | 0.886 | 927 |
+| jina-reranker-v1-tiny-en | 30 | 0.837 | 0.977 | 0.890 | 1263 |
+| jina-reranker-v1-tiny-en | 20 | 0.837 | 0.977 | 0.890 | 798 |
+
+The rule was the fastest config under 1500 ms p50 with MRR within 0.02 of `hybrid`, and `jina-reranker-v1-tiny-en` at 20 candidates is the fastest that qualifies. Its MRR matches `hybrid` (0.890), but it is not better than `hybrid` on this set, and it misses one question `hybrid` finds. The first row comes from an earlier run, where `hybrid` scored MRR 0.914.
