@@ -30,4 +30,4 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 2048
     llm_timeout_s: float = 30.0
     llm_max_retries: int = 2
-    min_rerank_score: float = 0.0
+    min_rerank_score: float = -0.12
