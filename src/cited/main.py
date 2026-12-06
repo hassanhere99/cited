@@ -5,8 +5,11 @@ import structlog
 from fastapi import FastAPI, Response, status
 from qdrant_client import QdrantClient
 
+from cited.api.ask import router as ask_router
 from cited.api.search import router as search_router
 from cited.config import Settings
+from cited.generation.answer import Answerer
+from cited.generation.llm import LLM, AnthropicLLM
 from cited.logging import configure_logging
 from cited.retrieval.embed import DenseEmbedder, FastEmbedDense, FastEmbedSparse, SparseEmbedder
 from cited.retrieval.rerank import FastEmbedReranker, Reranker
@@ -22,6 +25,7 @@ def create_app(
     dense: DenseEmbedder | None = None,
     sparse: SparseEmbedder | None = None,
     reranker: Reranker | None = None,
+    llm: LLM | None = None,
 ) -> FastAPI:
     """Models are loaded at startup unless injected (tests inject fakes)."""
     settings = settings or Settings()
@@ -30,19 +34,27 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.searcher = Searcher(
+        searcher = Searcher(
             store,
             dense or FastEmbedDense(settings.dense_model, settings.model_cache_dir),
             sparse or FastEmbedSparse(settings.sparse_model, settings.model_cache_dir),
             reranker or FastEmbedReranker(settings.reranker_model, settings.model_cache_dir),
             settings,
         )
+        answer_llm = llm or (AnthropicLLM(settings) if settings.anthropic_api_key else None)
+        if answer_llm is None:
+            log.warning("anthropic_api_key_missing", detail="/ask will return 503")
+        else:
+            app.state.answerer = Answerer(searcher, answer_llm, settings)
+        app.state.searcher = searcher
         yield
 
     app = FastAPI(title="cited", lifespan=lifespan)
     app.state.settings = settings
     app.state.store = store
+    app.state.answerer = None
     app.include_router(search_router)
+    app.include_router(ask_router)
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

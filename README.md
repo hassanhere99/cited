@@ -44,3 +44,23 @@ The first default, `bge-reranker-base` with 30 candidates, took 17 to 19 s per q
 | jina-reranker-v1-tiny-en | 20 | 0.837 | 0.977 | 0.890 | 798 |
 
 The rule was the fastest config under 1500 ms p50 with MRR within 0.02 of `hybrid`, and `jina-reranker-v1-tiny-en` at 20 candidates is the fastest that qualifies. Its MRR (0.890) is within 0.02 of `hybrid`, but it is not better than `hybrid` on this set and misses one question `hybrid` finds. The table above is the final default configuration; the first row comes from an earlier run in which `hybrid` scored MRR 0.914 with 30 candidates.
+
+## Answering
+
+`POST /ask {"question": "..."}` retrieves with `hybrid_rerank`, asks the LLM for sentences that each carry quotes copied from the sources, and checks every quote against the text of the chunk it cites. A citation is valid only if its source id was provided and the normalised quote (case, whitespace, quote style, dashes and markdown emphasis ignored) is a substring of that chunk, or scores at least 90 on `rapidfuzz.partial_ratio` with three or more words. Sentences with no valid citation are dropped and reported in `dropped_sentences`; if nothing survives, the API abstains with `abstain_reason` set. `/ask` returns 503 until `ANTHROPIC_API_KEY` is set; `/search` works without it.
+
+The check proves that each quote exists in the cited chunk. It does not prove that the sentence follows from the quote; that would need an entailment model, which is out of scope.
+
+### Abstention threshold
+
+If the best rerank score is below `MIN_RERANK_SCORE` the API abstains without calling the LLM. The default, -0.12, comes from the CI retrieval run: top `hybrid_rerank` scores of answerable questions ranged from -0.31 to 2.71 (median 1.78), and the 8 unanswerable ones scored -0.59, -0.48, -0.04, 0.14, 0.21, 0.83, 1.04 and 1.35. The highest threshold that keeps 95% of answerable questions (41 of 43) catches only 2 of 8 unanswerable ones, so the distributions overlap heavily and most abstentions rely on the LLM's `insufficient_evidence`. CI prints these numbers in the retrieval step summary; re-derive the threshold if the reranker or corpus changes.
+
+### Answer eval
+
+Not run in CI because it needs an API key and costs money:
+
+```sh
+docker compose run --rm -e ANTHROPIC_API_KEY api cited eval answer
+```
+
+It answers every golden question with the real LLM and writes `eval/results/answer.json`: answered rate on answerable questions, correct-abstention rate on unanswerable ones, citation validity (valid citations over all the LLM produced, before dropping), share of answers with a dropped sentence, source hit (a cited chunk comes from an expected file, over answered answerable questions) and p50/p95 latency.
